@@ -491,3 +491,32 @@ describe("Misc: Dropbox: should fix the folder name cases", () => {
     assert.deepEqual(misc.fixEntityListCasesInplace(input), output);
   });
 });
+
+describe("Misc: formatLocalFsError", () => {
+  it("should explain reserved characters like ? on FILE_NOTCREATED", () => {
+    const err = misc.formatLocalFsError(
+      "write",
+      "Journals/!Journal Truths/What's the point of my journalling?.md",
+      new Error("FILE_NOTCREATED")
+    );
+    assert.ok(err.message.includes("reserved character: ?"));
+    assert.ok(err.message.includes("FILE_NOTCREATED"));
+    assert.ok(err.message.includes("Rename or remove it"));
+  });
+
+  it("should explain FILE_NOTCREATED even when checkValidName passes", () => {
+    const err = misc.formatLocalFsError(
+      "write",
+      "Journals/normal-note.md",
+      new Error("FILE_NOTCREATED")
+    );
+    assert.ok(err.message.includes("FILE_NOTCREATED"));
+    assert.ok(err.message.includes("storage permissions"));
+  });
+
+  it("should preserve unrelated errors when filename is valid", () => {
+    const orig = new Error("EACCES: permission denied");
+    const err = misc.formatLocalFsError("write", "Journals/normal-note.md", orig);
+    assert.strictEqual(err, orig);
+  });
+});

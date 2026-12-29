@@ -2,7 +2,12 @@ import { DEFAULT_DEBUG_FOLDER, type Entity } from "../baseTypes";
 import { FakeFs } from "./fsAll";
 
 import { TFile, TFolder, type Vault } from "obsidian";
-import { mkdirpInVault, statFix, unixTimeToStr } from "../utils/misc";
+import {
+  formatLocalFsError,
+  mkdirpInVault,
+  statFix,
+  unixTimeToStr,
+} from "../utils/misc";
 import { listFilesInObsFolder } from "../utils/obsFolderLister";
 import type { Profiler } from "../utils/profiler";
 
@@ -146,7 +151,11 @@ export class FakeFsLocal extends FakeFs {
 
   async mkdir(key: string, mtime?: number, ctime?: number): Promise<Entity> {
     // console.debug(`mkdir: ${key}`);
-    await mkdirpInVault(key, this.vault);
+    try {
+      await mkdirpInVault(key, this.vault);
+    } catch (err) {
+      throw formatLocalFsError("create folder", key, err);
+    }
     return await this.stat(key);
   }
 
@@ -156,10 +165,14 @@ export class FakeFsLocal extends FakeFs {
     mtime: number,
     ctime: number
   ): Promise<Entity> {
-    await this.vault.adapter.writeBinary(key, content, {
-      mtime: mtime,
-      ctime: ctime,
-    });
+    try {
+      await this.vault.adapter.writeBinary(key, content, {
+        mtime: mtime,
+        ctime: ctime,
+      });
+    } catch (err) {
+      throw formatLocalFsError("write", key, err);
+    }
     return await this.stat(key);
   }
 
@@ -168,7 +181,11 @@ export class FakeFsLocal extends FakeFs {
   }
 
   async rename(key1: string, key2: string): Promise<void> {
-    return await this.vault.adapter.rename(key1, key2);
+    try {
+      return await this.vault.adapter.rename(key1, key2);
+    } catch (err) {
+      throw formatLocalFsError("rename to", key2, err);
+    }
   }
 
   async rm(key: string): Promise<void> {

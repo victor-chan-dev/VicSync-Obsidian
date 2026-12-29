@@ -851,3 +851,28 @@ export const checkValidName = (x: string) => {
     result: true,
   };
 };
+
+/**
+ * Enriches local filesystem errors (e.g. Android `FILE_NOTCREATED`) with
+ * actionable filename diagnostics when `key` contains cross-platform
+ * reserved characters or names.
+ */
+export const formatLocalFsError = (
+  op: string,
+  key: string,
+  err: unknown
+): Error => {
+  const origMsg = err instanceof Error ? err.message : String(err);
+  const validCheck = checkValidName(key);
+  if (!validCheck.result) {
+    return new Error(
+      `Cannot ${op} local path "${key}": invalid filename for this device (${validCheck.reason}). Rename or remove it on desktop/Google Drive. (${origMsg})`
+    );
+  }
+  if (origMsg.includes("FILE_NOTCREATED")) {
+    return new Error(
+      `Cannot ${op} local path "${key}" (FILE_NOTCREATED): check filename characters (* " < > : | ?), path length, or storage permissions.`
+    );
+  }
+  return err instanceof Error ? err : new Error(origMsg);
+};
